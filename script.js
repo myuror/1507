@@ -4,7 +4,6 @@ const ctx = canvas.getContext('2d');
 const chartCanvas = document.getElementById('chartCanvas');
 const chartCtx = chartCanvas.getContext('2d');
 
-// Интерфейс
 const sliderManeuver = document.getElementById('maneuverAngle');
 const sliderInclination = document.getElementById('targetInclination');
 const inputFuelLimit = document.getElementById('fuelLimit');
@@ -18,12 +17,10 @@ const resDeltaV = document.getElementById('resDeltaV');
 const resIdealV = document.getElementById('resIdealV');
 const statusMessage = document.getElementById('statusMessage');
 
-// Параметры 3D камеры
 let camera = { Beta: 0.48, Alpha: 0.55 };
 let isDragging = false;
 let previousMousePosition = { x: 0, y: 0 };
 
-// Звёздный фон
 const stars = Array.from({ length: 45 }, () => ({
     x: Math.random(),
     y: Math.random(),
@@ -44,28 +41,23 @@ let state = {
     maneuverDone: false
 };
 
-// Безопасная подстройка размеров Canvas по родительским блокам
 function resizeCanvases() {
     const dpr = window.devicePixelRatio || 1;
 
-    const parent3D = canvas.parentElement;
-    const w3D = parent3D.clientWidth - 12;
-    const h3D = parent3D.clientHeight - 36;
-    if (w3D > 20 && h3D > 20) {
-        view3D = { w: w3D, h: h3D };
-        canvas.width = Math.round(w3D * dpr);
-        canvas.height = Math.round(h3D * dpr);
+    const box3D = canvas.parentElement;
+    if (box3D && box3D.clientWidth > 0 && box3D.clientHeight > 0) {
+        view3D = { w: box3D.clientWidth, h: box3D.clientHeight };
+        canvas.width = Math.round(view3D.w * dpr);
+        canvas.height = Math.round(view3D.h * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ORBIT_RADIUS = Math.min(w3D, h3D) * 0.38;
+        ORBIT_RADIUS = Math.min(view3D.w, view3D.h) * 0.38;
     }
 
-    const parentChart = chartCanvas.parentElement;
-    const wChart = parentChart.clientWidth;
-    const hChart = parentChart.clientHeight - 20;
-    if (wChart > 20 && hChart > 20) {
-        viewChart = { w: wChart, h: hChart };
-        chartCanvas.width = Math.round(wChart * dpr);
-        chartCanvas.height = Math.round(hChart * dpr);
+    const boxChart = chartCanvas.parentElement;
+    if (boxChart && boxChart.clientWidth > 0 && boxChart.clientHeight > 0) {
+        viewChart = { w: boxChart.clientWidth, h: boxChart.clientHeight };
+        chartCanvas.width = Math.round(viewChart.w * dpr);
+        chartCanvas.height = Math.round(viewChart.h * dpr);
         chartCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
@@ -75,7 +67,6 @@ function resizeCanvases() {
 
 window.addEventListener('resize', resizeCanvases);
 
-// 3D-проекция (X, Y, Z -> экранные X, Y)
 function project3D(x, y, z) {
     let x1 = x * Math.cos(camera.Alpha) - z * Math.sin(camera.Alpha);
     let z1 = x * Math.sin(camera.Alpha) + z * Math.cos(camera.Alpha);
@@ -111,7 +102,6 @@ function calculateDeltaV(uDeg, diDeg) {
     return { ideal: Math.round(idealDV), actual: Math.round(actualDV) };
 }
 
-// Детализированная отрисовка Земли
 function drawEarth(cx, cy, r) {
     ctx.save();
     const atmoGrad = ctx.createRadialGradient(cx, cy, r * 0.8, cx, cy, r * 1.35);
@@ -153,7 +143,6 @@ function drawEarth(cx, cy, r) {
     ctx.restore();
 }
 
-// Детализированная отрисовка космического аппарата
 function drawSpacecraft(x, y, headingAngleRad) {
     ctx.save();
     ctx.translate(x, y);
@@ -286,7 +275,6 @@ function draw() {
     drawSpacecraft(currPt.x, currPt.y, heading);
 }
 
-// График зависимости ΔV от угла
 function drawChart() {
     const { w, h } = viewChart;
     chartCtx.clearRect(0, 0, w, h);
@@ -323,13 +311,14 @@ function drawChart() {
         chartCtx.beginPath();
         chartCtx.moveTo(padL, yBudget);
         chartCtx.lineTo(w - padR, yBudget);
-chartCtx.strokeStyle = '#ef4444';
-chartCtx.setLineDash([4, 3]);
-chartCtx.stroke();
-chartCtx.setLineDash([]);
-}
-chartCtx.beginPath();
-for (let deg = 0; deg <= 360; deg += 4) {
+        chartCtx.strokeStyle = '#ef4444';
+        chartCtx.setLineDash([4, 3]);
+        chartCtx.stroke();
+        chartCtx.setLineDash([]);
+    }
+
+    chartCtx.beginPath();
+    for (let deg = 0; deg <= 360; deg += 4) {
 const dv = calculateDeltaV(deg, state.deltaI).actual;
 const x = padL + (deg / 360) * plotW;
 const y = padT + plotH - (Math.min(dv, maxDV) / maxDV) * plotH;
@@ -416,8 +405,13 @@ resIdealV.innerText = "--";
 statusMessage.className = "status-msg";
 statusMessage.innerText = "Параметры сброшены. Выберите угол и нажмите «Старт».";
 });
+// Запуск после полной загрузки страницы
+if (document.readyState === 'complete') {
+updateValues();
+resizeCanvases();
+} else {
 window.addEventListener('load', () => {
 updateValues();
 resizeCanvases();
 });
-resizeCanvases();
+}
