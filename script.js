@@ -41,7 +41,8 @@ let state = {
     shipAngle: 0,
     maneuverAngle: 0,
     deltaI: 30,
-    maneuverDone: false
+    maneuverPassed: false, // Аппарат прошёл точку манёвра
+    orbitChanged: false    // Хватило ли топлива на переход
 };
 
 // Безопасная подстройка размеров холстов
@@ -112,7 +113,6 @@ function calculateDeltaV(uDeg, diDeg) {
 // Детализированная отрисовка Земли
 function drawEarth(cx, cy, r) {
     ctx.save();
-    // Свечение атмосферы
     const atmoGrad = ctx.createRadialGradient(cx, cy, r * 0.8, cx, cy, r * 1.35);
     atmoGrad.addColorStop(0, 'rgba(56, 189, 248, 0.45)');
     atmoGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
@@ -121,7 +121,6 @@ function drawEarth(cx, cy, r) {
     ctx.fillStyle = atmoGrad;
     ctx.fill();
 
-    // Океан
     const oceanGrad = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r);
     oceanGrad.addColorStop(0, '#38bdf8');
     oceanGrad.addColorStop(0.5, '#1d4ed8');
@@ -134,7 +133,6 @@ function drawEarth(cx, cy, r) {
 
     ctx.clip();
 
-    // Материки
     const shiftX = Math.sin(camera.Alpha) * r * 0.4;
     ctx.fillStyle = '#15803d';
     
@@ -146,7 +144,6 @@ function drawEarth(cx, cy, r) {
     ctx.ellipse(cx + r * 0.3 + shiftX, cy + r * 0.25, r * 0.3, r * 0.35, -0.4, 0, Math.PI * 2);
     ctx.fill();
 
-    // Облака
     ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
     ctx.beginPath();
     ctx.ellipse(cx - shiftX * 0.5, cy - r * 0.4, r * 0.5, r * 0.1, 0.1, 0, Math.PI * 2);
@@ -162,7 +159,7 @@ function drawSpacecraft(x, y, headingAngleRad) {
     ctx.rotate(headingAngleRad);
 
     // Огненный шлейф двигателя при импульсе
-    if (state.running && !state.maneuverDone && Math.abs(state.shipAngle - state.maneuverAngle) <= 8) {
+    if (state.running && !state.maneuverPassed && Math.abs(state.shipAngle - state.maneuverAngle) <= 8) {
         ctx.beginPath();
         ctx.moveTo(-6, -3);
         ctx.lineTo(-16, 0);
@@ -287,7 +284,7 @@ function draw() {
         const rad = deg * Math.PI / 180;
         let x = ORBIT_RADIUS * Math.cos(rad);
         let y = 0, z = ORBIT_RADIUS * Math.sin(rad);
-        if (state.maneuverDone) {
+        if (state.orbitChanged) {
             y = z * Math.sin(diRad);
             z = z * Math.cos(diRad);
         }
@@ -371,8 +368,8 @@ function simulationLoop() {
 if (!state.running) return;
 state.shipAngle = (state.shipAngle + 2) % 360;
 telPos.innerText = state.shipAngle;
-if (!state.maneuverDone && Math.abs(state.shipAngle - state.maneuverAngle) <= 2) {
-state.maneuverDone = true;
+if (!state.maneuverPassed && Math.abs(state.shipAngle - state.maneuverAngle) <= 2) {
+state.maneuverPassed = true;
 evaluateManeuver();
 }
 draw();
@@ -384,9 +381,11 @@ const userFuelLimit = parseInt(inputFuelLimit.value) || 220;
 resDeltaV.innerText = costs.actual + " м/с";
 resIdealV.innerText = costs.ideal + " м/с";
 if (costs.actual <= userFuelLimit) {
+state.orbitChanged = true;
 statusMessage.className = "status-msg success";
 statusMessage.innerHTML = <strong>Успех!</strong> Затрачено ${costs.actual} м/с (лимит ${userFuelLimit} м/с). Орбита перестроена.;
 } else {
+state.orbitChanged = false;
 statusMessage.className = "status-msg error";
 statusMessage.innerHTML = <strong>Провал!</strong> Нужно ${costs.actual} м/с, а бюджет ${userFuelLimit} м/с. Выберите угол ближе к 0° или 180°.;
 }
@@ -418,7 +417,8 @@ window.addEventListener('touchend', stopDrag);
 btnStart.addEventListener('click', () => {
 if (state.running) return;
 state.running = true;
-state.maneuverDone = false;
+state.maneuverPassed = false;
+state.orbitChanged = false;
 state.shipAngle = (state.maneuverAngle + 180) % 360;
 statusMessage.className = "status-msg warning";
 statusMessage.innerText = "Аппарат движется к точке манёвра...";
@@ -426,7 +426,8 @@ simulationLoop();
 });
 btnReset.addEventListener('click', () => {
 state.running = false;
-state.maneuverDone = false;
+state.maneuverPassed = false;
+state.orbitChanged = false;
 state.shipAngle = 0;
 sliderManeuver.value = 0;
 sliderInclination.value = 30;
@@ -436,8 +437,8 @@ resIdealV.innerText = "--";
 statusMessage.className = "status-msg";
 statusMessage.innerText = "Параметры сброшены. Выберите угол и нажмите «Старт».";
 });
-// Гарантированный запуск после просчёта разметки
-requestAnimationFrame(() => {
+// Гарантированный запуск после загрузки DOM
+window.addEventListener('DOMContentLoaded', () => {
 updateValues();
 resizeCanvases();
 });
