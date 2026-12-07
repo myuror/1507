@@ -80,28 +80,11 @@ main {
     cursor: grabbing;
 }
 
-/* Жёсткий контейнер для холстов */
-.canvas-box {
-    position: relative;
+#orbitCanvas {
     flex: 1;
     width: 100%;
-    min-height: 80px;
-    overflow: hidden;
-}
-
-.canvas-box canvas {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
+    min-height: 0;
     display: block;
-}
-
-.chart-box {
-    background: #080d18;
-    border-radius: 5px;
-    border: 1px solid #1e293b;
 }
 
 .telemetry {
@@ -221,11 +204,23 @@ input[type="range"]::-webkit-slider-thumb {
 
 .chart-header {
     font-size: 0.72rem;
+    line-height: 1.2;
     color: var(--text-muted);
     margin-bottom: 4px;
+    flex-shrink: 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+#chartCanvas {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    background: #080d18;
+    border-radius: 5px;
+    border: 1px solid #1e293b;
+    display: block;
 }
 
 .results-wrapper {
