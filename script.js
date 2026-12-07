@@ -33,6 +33,8 @@ const stars = Array.from({ length: 45 }, () => ({
 
 const ORBIT_SPEED = 300;
 let ORBIT_RADIUS = 110;
+let view3D = { w: 300, h: 300 };
+let viewChart = { w: 300, h: 150 };
 
 let state = {
     running: false,
@@ -42,22 +44,28 @@ let state = {
     maneuverDone: false
 };
 
-// Автоматическая подстройка размеров Canvas при любом изменении сетки
+// Безопасная подстройка размеров Canvas по родительским блокам
 function resizeCanvases() {
     const dpr = window.devicePixelRatio || 1;
 
-    const rect3D = canvas.getBoundingClientRect();
-    if (rect3D.width > 0 && rect3D.height > 0) {
-        canvas.width = Math.round(rect3D.width * dpr);
-        canvas.height = Math.round(rect3D.height * dpr);
+    const parent3D = canvas.parentElement;
+    const w3D = parent3D.clientWidth - 12;
+    const h3D = parent3D.clientHeight - 36;
+    if (w3D > 20 && h3D > 20) {
+        view3D = { w: w3D, h: h3D };
+        canvas.width = Math.round(w3D * dpr);
+        canvas.height = Math.round(h3D * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ORBIT_RADIUS = Math.min(rect3D.width, rect3D.height) * 0.38;
+        ORBIT_RADIUS = Math.min(w3D, h3D) * 0.38;
     }
 
-    const rectChart = chartCanvas.getBoundingClientRect();
-    if (rectChart.width > 0 && rectChart.height > 0) {
-        chartCanvas.width = Math.round(rectChart.width * dpr);
-        chartCanvas.height = Math.round(rectChart.height * dpr);
+    const parentChart = chartCanvas.parentElement;
+    const wChart = parentChart.clientWidth;
+    const hChart = parentChart.clientHeight - 20;
+    if (wChart > 20 && hChart > 20) {
+        viewChart = { w: wChart, h: hChart };
+        chartCanvas.width = Math.round(wChart * dpr);
+        chartCanvas.height = Math.round(hChart * dpr);
         chartCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
@@ -65,23 +73,17 @@ function resizeCanvases() {
     drawChart();
 }
 
-const resizeObserver = new ResizeObserver(() => resizeCanvases());
-resizeObserver.observe(canvas);
-resizeObserver.observe(chartCanvas);
 window.addEventListener('resize', resizeCanvases);
 
 // 3D-проекция (X, Y, Z -> экранные X, Y)
 function project3D(x, y, z) {
-    const w = canvas.getBoundingClientRect().width;
-    const h = canvas.getBoundingClientRect().height;
-
     let x1 = x * Math.cos(camera.Alpha) - z * Math.sin(camera.Alpha);
     let z1 = x * Math.sin(camera.Alpha) + z * Math.cos(camera.Alpha);
     let y2 = y * Math.cos(camera.Beta) - z1 * Math.sin(camera.Beta);
     
     return {
-        x: w / 2 + x1,
-        y: h / 2 - y2
+        x: view3D.w / 2 + x1,
+        y: view3D.h / 2 - y2
     };
 }
 
@@ -112,7 +114,6 @@ function calculateDeltaV(uDeg, diDeg) {
 // Детализированная отрисовка Земли
 function drawEarth(cx, cy, r) {
     ctx.save();
-    // Свечение атмосферы
     const atmoGrad = ctx.createRadialGradient(cx, cy, r * 0.8, cx, cy, r * 1.35);
     atmoGrad.addColorStop(0, 'rgba(56, 189, 248, 0.45)');
     atmoGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
@@ -121,7 +122,6 @@ function drawEarth(cx, cy, r) {
     ctx.fillStyle = atmoGrad;
     ctx.fill();
 
-    // Океан
     const oceanGrad = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r);
     oceanGrad.addColorStop(0, '#38bdf8');
     oceanGrad.addColorStop(0.5, '#1d4ed8');
@@ -134,7 +134,6 @@ function drawEarth(cx, cy, r) {
 
     ctx.clip();
 
-    // Материки
     const shiftX = Math.sin(camera.Alpha) * r * 0.4;
     ctx.fillStyle = '#15803d';
     
@@ -146,7 +145,6 @@ function drawEarth(cx, cy, r) {
     ctx.ellipse(cx + r * 0.3 + shiftX, cy + r * 0.25, r * 0.3, r * 0.35, -0.4, 0, Math.PI * 2);
     ctx.fill();
 
-    // Облака
     ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
     ctx.beginPath();
     ctx.ellipse(cx - shiftX * 0.5, cy - r * 0.4, r * 0.5, r * 0.1, 0.1, 0, Math.PI * 2);
@@ -161,7 +159,6 @@ function drawSpacecraft(x, y, headingAngleRad) {
     ctx.translate(x, y);
     ctx.rotate(headingAngleRad);
 
-    // Факел двигателя при импульсе
     if (state.running && !state.maneuverDone && Math.abs(state.shipAngle - state.maneuverAngle) <= 8) {
         ctx.beginPath();
         ctx.moveTo(-6, -3);
@@ -171,7 +168,6 @@ function drawSpacecraft(x, y, headingAngleRad) {
         ctx.fill();
     }
 
-    // Штанга солнечных панелей
     ctx.strokeStyle = '#94a3b8';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -179,7 +175,6 @@ function drawSpacecraft(x, y, headingAngleRad) {
     ctx.lineTo(0, 14);
     ctx.stroke();
 
-    // Солнечные батареи
     ctx.fillStyle = '#0284c7';
     ctx.strokeStyle = '#bae6fd';
     ctx.lineWidth = 0.8;
@@ -190,13 +185,11 @@ function drawSpacecraft(x, y, headingAngleRad) {
     ctx.fillRect(-3.5, 5, 7, 9);
     ctx.strokeRect(-3.5, 5, 7, 9);
 
-    // Корпус КА
     ctx.fillStyle = '#e2e8f0';
     ctx.strokeStyle = '#334155';
     ctx.fillRect(-4.5, -4.5, 9, 9);
     ctx.strokeRect(-4.5, -4.5, 9, 9);
 
-    // Сопло
     ctx.fillStyle = '#475569';
     ctx.beginPath();
     ctx.moveTo(-4.5, -2.5);
@@ -206,7 +199,6 @@ function drawSpacecraft(x, y, headingAngleRad) {
     ctx.closePath();
     ctx.fill();
 
-    // Антенна
     ctx.beginPath();
     ctx.arc(5, 0, 2, -Math.PI / 2, Math.PI / 2);
     ctx.strokeStyle = '#f8fafc';
@@ -216,13 +208,9 @@ function drawSpacecraft(x, y, headingAngleRad) {
 }
 
 function draw() {
-    const w = canvas.getBoundingClientRect().width;
-    const h = canvas.getBoundingClientRect().height;
-    if (w === 0 || h === 0) return;
-
+    const { w, h } = view3D;
     ctx.clearRect(0, 0, w, h);
 
-    // Звёзды
     stars.forEach(s => {
         ctx.beginPath();
         ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
@@ -230,7 +218,6 @@ function draw() {
         ctx.fill();
     });
 
-    // Линия узлов
     ctx.beginPath();
     let pNodeLeft = project3D(-ORBIT_RADIUS - 18, 0, 0);
     let pNodeRight = project3D(ORBIT_RADIUS + 18, 0, 0);
@@ -242,7 +229,6 @@ function draw() {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Исходная орбита
     ctx.beginPath();
     for (let a = 0; a <= 360; a += 3) {
         let rad = a * Math.PI / 180;
@@ -253,7 +239,6 @@ function draw() {
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // Конечная орбита
     ctx.beginPath();
     const diRad = state.deltaI * Math.PI / 180;
     for (let a = 0; a <= 360; a += 3) {
@@ -270,11 +255,9 @@ function draw() {
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    // Земля
     const planetPos = project3D(0, 0, 0);
     drawEarth(planetPos.x, planetPos.y, Math.max(16, ORBIT_RADIUS * 0.22));
 
-    // Точка манёвра
     const mRad = state.maneuverAngle * Math.PI / 180;
     const mPt = project3D(ORBIT_RADIUS * Math.cos(mRad), 0, ORBIT_RADIUS * Math.sin(mRad));
     ctx.beginPath();
@@ -285,7 +268,6 @@ function draw() {
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    // Космический аппарат
     const getShipPos3D = (deg) => {
         const rad = deg * Math.PI / 180;
         let x = ORBIT_RADIUS * Math.cos(rad);
@@ -306,49 +288,46 @@ function draw() {
 
 // График зависимости ΔV от угла
 function drawChart() {
-    const w = chartCanvas.getBoundingClientRect().width;
-    const h = chartCanvas.getBoundingClientRect().height;
-    if (w === 0 || h === 0) return;
-
+    const { w, h } = viewChart;
     chartCtx.clearRect(0, 0, w, h);
 
     const padL = 28, padR = 10, padT = 8, padB = 16;
     const plotW = w - padL - padR;
     const plotH = h - padT - padB;
+    if (plotW <= 0 || plotH <= 0) return;
 
     const maxDV = 650;
     const budget = parseInt(inputFuelLimit.value) || 220;
 
-    // Сетка
     chartCtx.strokeStyle = 'rgba(255,255,255,0.08)';
     chartCtx.fillStyle = '#64748b';
     chartCtx.font = '9px monospace';
     chartCtx.lineWidth = 1;
 
     [0, 300, 600].forEach(val => {
-const y = padT + plotH - (val / maxDV) * plotH;
-chartCtx.beginPath();
-chartCtx.moveTo(padL, y);
-chartCtx.lineTo(w - padR, y);
-chartCtx.stroke();
-chartCtx.fillText(val, 2, y + 3);
-});
-[0, 90, 180, 270, 360].forEach(deg => {
-const x = padL + (deg / 360) * plotW;
-chartCtx.fillText(deg + '°', x - 8, h - 3);
-});
-// Красная линия бюджета
-if (budget <= maxDV) {
-const yBudget = padT + plotH - (budget / maxDV) * plotH;
-chartCtx.beginPath();
-chartCtx.moveTo(padL, yBudget);
-chartCtx.lineTo(w - padR, yBudget);
+        const y = padT + plotH - (val / maxDV) * plotH;
+        chartCtx.beginPath();
+        chartCtx.moveTo(padL, y);
+        chartCtx.lineTo(w - padR, y);
+        chartCtx.stroke();
+        chartCtx.fillText(val, 2, y + 3);
+    });
+
+    [0, 90, 180, 270, 360].forEach(deg => {
+        const x = padL + (deg / 360) * plotW;
+        chartCtx.fillText(deg + '°', x - 8, h - 3);
+    });
+
+    if (budget <= maxDV) {
+        const yBudget = padT + plotH - (budget / maxDV) * plotH;
+        chartCtx.beginPath();
+        chartCtx.moveTo(padL, yBudget);
+        chartCtx.lineTo(w - padR, yBudget);
 chartCtx.strokeStyle = '#ef4444';
 chartCtx.setLineDash([4, 3]);
 chartCtx.stroke();
 chartCtx.setLineDash([]);
 }
-// Кривая ΔV(u)
 chartCtx.beginPath();
 for (let deg = 0; deg <= 360; deg += 4) {
 const dv = calculateDeltaV(deg, state.deltaI).actual;
@@ -359,7 +338,6 @@ if (deg === 0) chartCtx.moveTo(x, y); else chartCtx.lineTo(x, y);
 chartCtx.strokeStyle = '#3b82f6';
 chartCtx.lineWidth = 2;
 chartCtx.stroke();
-// Текущая точка на графике
 const currDV = calculateDeltaV(state.maneuverAngle, state.deltaI).actual;
 const cx = padL + (state.maneuverAngle / 360) * plotW;
 const cy = padT + plotH - (Math.min(currDV, maxDV) / maxDV) * plotH;
@@ -395,7 +373,6 @@ statusMessage.className = "status-msg error";
 statusMessage.innerHTML = <strong>Провал!</strong> Нужно ${costs.actual} м/с, а бюджет ${userFuelLimit} м/с. Выберите угол ближе к 0° или 180°.;
 }
 }
-// Вращение 3D-сцены
 const vSection = document.querySelector('.visual-section');
 function startDrag(e) {
 isDragging = true;
@@ -418,7 +395,6 @@ window.addEventListener('mouseup', stopDrag);
 vSection.addEventListener('touchstart', startDrag, { passive: true });
 window.addEventListener('touchmove', drag, { passive: true });
 window.addEventListener('touchend', stopDrag);
-// Кнопки
 btnStart.addEventListener('click', () => {
 if (state.running) return;
 state.running = true;
@@ -440,6 +416,8 @@ resIdealV.innerText = "--";
 statusMessage.className = "status-msg";
 statusMessage.innerText = "Параметры сброшены. Выберите угол и нажмите «Старт».";
 });
-// Первичный запуск
+window.addEventListener('load', () => {
 updateValues();
+resizeCanvases();
+});
 resizeCanvases();
