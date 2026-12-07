@@ -1,247 +1,288 @@
-const canvas = document.getElementById('orbitCanvas');
-const ctx = canvas.getContext('2d');
-
-canvas.width = 500;
-canvas.height = 500;
-
-// Интерфейс
-const sliderManeuver = document.getElementById('maneuverAngle');
-const sliderInclination = document.getElementById('targetInclination');
-const inputFuelLimit = document.getElementById('fuelLimit');
-const valManeuver = document.getElementById('valManeuver');
-const valInclination = document.getElementById('valInclination');
-
-const btnStart = document.getElementById('btnStart');
-const btnReset = document.getElementById('btnReset');
-const telPos = document.getElementById('telPos');
-const resDeltaV = document.getElementById('resDeltaV');
-const resIdealV = document.getElementById('resIdealV');
-const statusMessage = document.getElementById('statusMessage');
-
-// Параметры 3D камеры (углы вращения)
-let camera = { Beta: 0.5, Alpha: 0.6 }; // начальный ракурс наклона сцены
-let isDragging = false;
-let previousMousePosition = { x: 0, y: 0 };
-
-// Константы
-const ORBIT_RADIUS = 140;
-const ORBIT_SPEED = 300;
-
-// Состояние
-let state = {
-    running: false,
-    shipAngle: 0,
-    maneuverAngle: 0,
-    deltaI: 30,
-    maneuverDone: false
-};
-
-// Функция 3D-проекции (превращает X,Y,Z в экранные X,Y)
-function project3D(x, y, z) {
-    // Вращение вокруг оси Y (Alpha)
-    let x1 = x * Math.cos(camera.Alpha) - z * Math.sin(camera.Alpha);
-    let z1 = x * Math.sin(camera.Alpha) + z * Math.cos(camera.Alpha);
-    
-    // Вращение вокруг оси X (Beta)
-    let y2 = y * Math.cos(camera.Beta) - z1 * Math.sin(camera.Beta);
-    
-    // Центрирование на Canvas
-    return {
-        x: canvas.width / 2 + x1,
-        y: canvas.height / 2 - y2
-    };
+:root {
+    --bg-color: #070b14;
+    --card-bg: #121a2b;
+    --text-main: #f0f4f8;
+    --text-muted: #8a99ad;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --success: #10b981;
+    --error: #ef4444;
+    --warning: #f59e0b;
 }
 
-function updateSliderValues() {
-    state.maneuverAngle = parseInt(sliderManeuver.value);
-    state.deltaI = parseInt(sliderInclination.value);
-    valManeuver.innerText = state.maneuverAngle;
-    valInclination.innerText = state.deltaI;
-    draw();
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
-sliderManeuver.addEventListener('input', updateSliderValues);
-sliderInclination.addEventListener('input', updateSliderValues);
-
-function calculateDeltaV(uDeg, diDeg) {
-    const di = diDeg * Math.PI / 180;
-    const angleToNode = Math.min(uDeg % 180, 180 - (uDeg % 180));
-    const lossFactor = 1 + (angleToNode / 45) * 0.8; // Моделирование потерь не в узле
-    
-    const idealDV = 2 * ORBIT_SPEED * Math.sin(di / 2);
-    const actualDV = idealDV * lossFactor;
-    
-    return { ideal: Math.round(idealDV), actual: Math.round(actualDV) };
+html, body {
+    height: 100dvh;
+    width: 100vw;
+    overflow: hidden; /* Жёстко убираем прокрутку на всех экранах */
+    background-color: var(--bg-color);
+    color: var(--text-main);
 }
 
-function draw() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    
-    // 1. Центральная планета
-    const planetPos = project3D(0, 0, 0);
-    ctx.beginPath();
-    ctx.arc(planetPos.x, planetPos.y, 25, 0, 2 * Math.PI);
-    ctx.fillStyle = '#1e3a8a';
-    ctx.fill();
-    ctx.strokeStyle = '#3b82f6';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // 2. Линия узлов (Пересечение плоскостей, ось X)
-    ctx.beginPath();
-    let pNodeLeft = project3D(-ORBIT_RADIUS - 30, 0, 0);
-    let pNodeRight = project3D(ORBIT_RADIUS + 30, 0, 0);
-    ctx.moveTo(pNodeLeft.x, pNodeLeft.y);
-    ctx.lineTo(pNodeRight.x, pNodeRight.y);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    // 3. Исходная орбита (базовая горизонтальная плоскость Z-X, Y=0)
-    ctx.beginPath();
-    for (let a = 0; a <= 360; a += 2) {
-        let rad = a * Math.PI / 180;
-        let pt = project3D(ORBIT_RADIUS * Math.cos(rad), 0, ORBIT_RADIUS * Math.sin(rad));
-        if (a === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
-    }
-    ctx.strokeStyle = 'rgba(100, 116, 139, 0.6)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    // 4. Целевая наклоненная орбита (Повернута вокруг линии узлов X на угол deltaI)
-    ctx.beginPath();
-    const diRad = state.deltaI * Math.PI / 180;
-    for (let a = 0; a <= 360; a += 2) {
-        let rad = a * Math.PI / 180;
-        // Вектор на базовой орбите
-        let x0 = ORBIT_RADIUS * Math.cos(rad);
-        let z0 = ORBIT_RADIUS * Math.sin(rad);
-        // Вращаем вокруг оси X на угол наклонения
-        let yNew = z0 * Math.sin(diRad);
-        let zNew = z0 * Math.cos(diRad);
-        
-        let pt = project3D(x0, yNew, zNew);
-        if (a === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
-    }
-    ctx.strokeStyle = '#10b981';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // 5. Точка манёвра (желтый маркер на исходной плоскости)
-    const mRad = state.maneuverAngle * Math.PI / 180;
-    const mPt = project3D(ORBIT_RADIUS * Math.cos(mRad), 0, ORBIT_RADIUS * Math.sin(mRad));
-    ctx.beginPath();
-    ctx.arc(mPt.x, mPt.y, 6, 0, 2 * Math.PI);
-    ctx.fillStyle = '#f59e0b';
-    ctx.fill();
-
-    // 6. Космический Аппарат
-    const shipRad = state.shipAngle * Math.PI / 180;
-    let sX = ORBIT_RADIUS * Math.cos(shipRad);
-    let sY = 0, sZ = ORBIT_RADIUS * Math.sin(shipRad);
-    
-    if (state.maneuverDone) {
-        // Перешел на новую 3D плоскость
-        sY = sZ * Math.sin(diRad);
-        sZ = sZ * Math.cos(diRad);
-    }
-    
-    const sPt = project3D(sX, sY, sZ);
-    ctx.beginPath();
-    ctx.arc(sPt.x, sPt.y, 8, 0, 2 * Math.PI);
-    ctx.fillStyle = '#ef4444';
-    ctx.fill();
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
+#app-container {
+    height: 100%;
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
 }
 
-function simulationLoop() {
-    if (!state.running) return;
-    
-    state.shipAngle = (state.shipAngle + 2) % 360;
-    telPos.innerText = state.shipAngle;
-    
-    if (!state.maneuverDone && Math.abs(state.shipAngle - state.maneuverAngle) <= 2) {
-        state.maneuverDone = true;
-        evaluateManeuver();
-    }
-    
-    draw();
-    requestAnimationFrame(simulationLoop);
+header {
+    text-align: center;
+    flex-shrink: 0;
 }
 
-function evaluateManeuver() {
-    const costs = calculateDeltaV(state.maneuverAngle, state.deltaI);
-    const userFuelLimit = parseInt(inputFuelLimit.value) || 220; // Чтение кастомного лимита
-    
-    resDeltaV.innerText = costs.actual + " м/с";
-    resIdealV.innerText = costs.ideal + " м/с";
-    
-    if (costs.actual <= userFuelLimit) {
-        statusMessage.className = "status-msg success";
-        statusMessage.innerHTML = `<strong>Успех!</strong> Плоскость изменена. Затраты топлива (${costs.actual} м/с) уложились в ваш лимит (${userFuelLimit} м/с).`;
-    } else {
-        statusMessage.className = "status-msg error";
-        statusMessage.innerHTML = `<strong>Миссия провалена!</strong> Затраты составили ${costs.actual} м/с. Это выше вашего лимита в ${userFuelLimit} м/с. Измените точку манёвра ближе к узлам (0° или 180°), либо увеличьте бак.`;
-    }
+h1 {
+    font-size: clamp(1rem, 3.5vw, 1.4rem);
+    font-weight: 700;
+    color: #fff;
 }
 
-// Слушатели вращения мыши/пальца (3D Интерактив)
-const vSection = document.querySelector('.visual-section');
-function startDrag(e) {
-    isDragging = true;
-    previousMousePosition = { x: e.clientX || e.touches[0].clientX, y: e.clientY || e.touches[0].clientY };
+main {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
 }
-function drag(e) {
-    if (!isDragging) return;
-    const clientX = e.clientX || (e.touches ? e.touches[0].clientX : 0);
-    const clientY = e.clientY || (e.touches ? e.touches[0].clientY : 0);
-    
-    let deltaX = clientX - previousMousePosition.x;
-    let deltaY = clientY - previousMousePosition.y;
-    
-    camera.Alpha += deltaX * 0.01;
-    camera.Beta += deltaY * 0.01;
-    
-    // Ограничение наклона по вертикали, чтобы сцена не переворачивалась вверх ногами
-    camera.Beta = Math.max(0.1, Math.min(Math.PI / 2 - 0.1, camera.Beta));
-    
-    previousMousePosition = { x: clientX, y: clientY };
-    draw();
+
+/* Верхняя рабочая зона: 3D-окно и Настройки в один ряд */
+.top-workspace {
+    flex: 1.35;
+    min-height: 0;
+    display: flex;
+    flex-direction: row;
+    gap: 8px;
 }
-function stopDrag() { isDragging = false; }
 
-vSection.addEventListener('mousedown', startDrag);
-window.addEventListener('mousemove', drag);
-window.addEventListener('mouseup', stopDrag);
+.visual-section {
+    flex: 1.15;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: #03060d;
+    border-radius: 8px;
+    padding: 6px;
+    border: 1px solid #233554;
+    cursor: grab;
+    touch-action: none; /* Блокируем скролл страницы при вращении пальцем */
+}
 
-vSection.addEventListener('touchstart', startDrag);
-window.addEventListener('touchmove', drag);
-window.addEventListener('touchend', stopDrag);
+.visual-section:active {
+    cursor: grabbing;
+}
 
-// Кнопки
-btnStart.addEventListener('click', () => {
-    if (state.running) return;
-    state.running = true;
-    state.maneuverDone = false;
-    state.shipAngle = (state.maneuverAngle + 180) % 360; 
-    statusMessage.className = "status-msg warning";
-    statusMessage.innerText = "Космический аппарат летит к точке импульса... Поворачивайте камеру для обзора.";
-    simulationLoop();
-});
+#orbitCanvas {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    display: block;
+}
 
-btnReset.addEventListener('click', () => {
-    state.running = false;
-    state.maneuverDone = false;
-    state.shipAngle = 0;
-    sliderManeuver.value = 0;
-    sliderInclination.value = 30;
-    updateSliderValues();
-    resDeltaV.innerText = "--";
-    resIdealV.innerText = "--";
-    statusMessage.className = "status-msg";
-    statusMessage.innerText = "Параметры сброшены. Вращайте холст для выбора ракурса.";
-});
+.telemetry {
+    display: flex;
+    justify-content: space-between;
+    background: rgba(18, 26, 43, 0.9);
+    padding: 4px 8px;
+    border-radius: 4px;
+    margin-top: 4px;
+    font-family: monospace;
+    font-size: 0.78rem;
+    color: #00ffcc;
+    flex-shrink: 0;
+}
 
-updateSliderValues();
+.card {
+    background-color: var(--card-bg);
+    border-radius: 8px;
+    padding: 10px;
+    border: 1px solid #233554;
+}
+
+.control-section {
+    flex: 0.85;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+h2 {
+    font-size: 0.9rem;
+    border-bottom: 1px solid #233554;
+    padding-bottom: 4px;
+    margin-bottom: 4px;
+}
+
+.control-group {
+    display: flex;
+    flex-direction: column;
+}
+
+label {
+    font-size: 0.78rem;
+    margin-bottom: 3px;
+    color: #cbd5e1;
+}
+
+input[type="number"] {
+    width: 100%;
+    padding: 5px 8px;
+    background: #0a101d;
+    border: 1px solid #233554;
+    color: #fff;
+    border-radius: 5px;
+    font-size: 0.85rem;
+}
+
+input[type="range"] {
+    width: 100%;
+    height: 6px;
+    border-radius: 4px;
+    background: #233554;
+    outline: none;
+    -webkit-appearance: none;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+}
+
+.hint {
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+.button-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.btn {
+    flex: 1;
+    padding: 8px 4px;
+    border: none;
+    border-radius: 5px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn.primary { background-color: var(--accent); color: #fff; }
+.btn.secondary { background-color: #2a3b5c; color: var(--text-main); }
+
+/* Нижняя зона: График + Итоги */
+.bottom-analytics {
+    flex: 0.85;
+    min-height: 0;
+    display: flex;
+    flex-direction: row;
+    gap: 10px;
+}
+
+.chart-wrapper {
+    flex: 1.1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.chart-header {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#chartCanvas {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    background: #080d18;
+    border-radius: 5px;
+    border: 1px solid #1e293b;
+}
+
+.results-wrapper {
+    flex: 0.9;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.metrics {
+    display: flex;
+    gap: 6px;
+}
+
+.metric-box {
+    flex: 1;
+    background: #0a101d;
+    padding: 5px;
+    border-radius: 5px;
+    text-align: center;
+    border: 1px solid #1e293b;
+}
+
+.metric-box .label {
+    display: block;
+    font-size: 0.68rem;
+    color: var(--text-muted);
+}
+
+.metric-box .value {
+    font-size: 0.88rem;
+    font-weight: bold;
+    font-family: monospace;
+    color: #fff;
+}
+
+.status-msg {
+    flex: 1;
+    padding: 6px 8px;
+    border-radius: 5px;
+    font-size: 0.74rem;
+    line-height: 1.25;
+    background: #0a101d;
+    border-left: 3px solid var(--accent);
+    overflow-y: auto;
+    display: flex;
+    align-items: center;
+}
+
+.status-msg.success { border-left-color: var(--success); background: rgba(16, 185, 129, 0.12); }
+.status-msg.error { border-left-color: var(--error); background: rgba(239, 68, 68, 0.12); }
+.status-msg.warning { border-left-color: var(--warning); background: rgba(245, 158, 11, 0.12); }
+
+/* Дополнительная адаптация для очень узких экранов (< 420px) */
+@media (max-width: 420px) {
+    #app-container { padding: 5px; gap: 5px; }
+    .top-workspace, .bottom-analytics { gap: 5px; }
+    .card { padding: 7px; }
+    .bottom-analytics { flex-direction: column; flex: 1; }
+    .chart-wrapper { flex: 1.1; }
+    .results-wrapper { flex: 0.9; flex-direction: row; }
+    .metrics { flex-direction: column; width: 34%; justify-content: center; }
+    .status-msg { width: 66%; font-size: 0.7rem; }
+}
