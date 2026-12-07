@@ -215,6 +215,7 @@ function drawSpacecraft(x, y, headingAngleRad) {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(headingAngleRad);
+    ctx.scale(1.3, 1.3);
 
     // Огненный шлейф
     if (state.running && !state.maneuverDone && Math.abs(state.shipAngle - state.maneuverAngle) <= 8) {
@@ -533,8 +534,22 @@ function stopDrag() { isDragging = false; }
 vSection.addEventListener('mousedown', startDrag);
 window.addEventListener('mousemove', drag);
 window.addEventListener('mouseup', stopDrag);
-vSection.addEventListener('touchstart', startDrag, { passive: true });
-window.addEventListener('touchmove', drag, { passive: true });
+vSection.addEventListener('mousedown', startDrag);
+window.addEventListener('mousemove', drag);
+window.addEventListener('mouseup', stopDrag);
+
+// Отключаем passive, чтобы можно было блокировать скролл при вращении 3D
+vSection.addEventListener('touchstart', (e) => {
+    startDrag(e);
+}, { passive: false });
+
+window.addEventListener('touchmove', (e) => {
+    if (isDragging) {
+        e.preventDefault(); // Блокируем скролл страницы, пока крутим камеру
+        drag(e);
+    }
+}, { passive: false });
+
 window.addEventListener('touchend', stopDrag);
 
 // Кнопки
