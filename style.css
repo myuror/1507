@@ -4,7 +4,6 @@
     --text-main: #f0f4f8;
     --text-muted: #8a99ad;
     --accent: #3b82f6;
-    --accent-hover: #2563eb;
     --success: #10b981;
     --error: #ef4444;
     --warning: #f59e0b;
@@ -55,7 +54,6 @@ main {
     gap: 8px;
 }
 
-/* Верхняя рабочая зона: 3D-окно и Настройки в один ряд */
 .top-workspace {
     flex: 1.35;
     min-height: 0;
@@ -82,12 +80,28 @@ main {
     cursor: grabbing;
 }
 
-#orbitCanvas {
+/* Жёсткий контейнер для холстов */
+.canvas-box {
+    position: relative;
     flex: 1;
     width: 100%;
+    min-height: 80px;
+    overflow: hidden;
+}
+
+.canvas-box canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
     height: 100%;
-    min-height: 0;
     display: block;
+}
+
+.chart-box {
+    background: #080d18;
+    border-radius: 5px;
+    border: 1px solid #1e293b;
 }
 
 .telemetry {
@@ -96,7 +110,7 @@ main {
     background: rgba(18, 26, 43, 0.9);
     padding: 4px 8px;
     border-radius: 4px;
-    margin-top: 4px;
+    margin-top: 6px;
     font-family: monospace;
     font-size: 0.78rem;
     color: #00ffcc;
@@ -189,7 +203,6 @@ input[type="range"]::-webkit-slider-thumb {
 .btn.primary { background-color: var(--accent); color: #fff; }
 .btn.secondary { background-color: #2a3b5c; color: var(--text-main); }
 
-/* Нижняя зона: График + Итоги */
 .bottom-analytics {
     flex: 0.85;
     min-height: 0;
@@ -213,16 +226,6 @@ input[type="range"]::-webkit-slider-thumb {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-}
-
-#chartCanvas {
-    flex: 1;
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-    background: #080d18;
-    border-radius: 5px;
-    border: 1px solid #1e293b;
 }
 
 .results-wrapper {
@@ -278,7 +281,6 @@ input[type="range"]::-webkit-slider-thumb {
 .status-msg.error { border-left-color: var(--error); background: rgba(239, 68, 68, 0.12); }
 .status-msg.warning { border-left-color: var(--warning); background: rgba(245, 158, 11, 0.12); }
 
-/* Дополнительная адаптация для очень узких экранов (< 420px) */
 @media (max-width: 420px) {
     #app-container { padding: 5px; gap: 5px; }
     .top-workspace, .bottom-analytics { gap: 5px; }
