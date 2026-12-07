@@ -13,10 +13,11 @@
         </header>
 
         <main>
-            <!-- Верхний ряд: 3D-сцена слева + Настройки справа -->
             <div class="top-workspace">
                 <section class="visual-section">
-                    <canvas id="orbitCanvas"></canvas>
+                    <div class="canvas-box">
+                        <canvas id="orbitCanvas"></canvas>
+                    </div>
                     <div class="telemetry">
                         <span>Угол: <strong id="telPos">0</strong>°</span>
                         <span>V: <strong>300</strong> м/с</span>
@@ -48,11 +49,12 @@
                 </section>
             </div>
 
-            <!-- Нижний ряд: График затрат ΔV и численный итог -->
             <section class="bottom-analytics card">
                 <div class="chart-wrapper">
                     <div class="chart-header">График ΔV от угла манёвра (красная линия — бюджет)</div>
-                    <canvas id="chartCanvas"></canvas>
+                    <div class="canvas-box chart-box">
+                        <canvas id="chartCanvas"></canvas>
+                    </div>
                 </div>
                 
                 <div class="results-wrapper">
