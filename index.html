@@ -2,76 +2,76 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Изменение плоскости орбиты 3D</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <div id="app-container">
         <header>
-            <h1>Орбитальные манёвры: 3D-Изменение плоскости</h1>
-            <p class="subtitle">Вращайте сцену мышкой/пальцем, чтобы рассмотреть наклонение орбит</p>
+            <h1>Изменение плоскости орбиты (3D)</h1>
         </header>
 
         <main>
-            <!-- Левая панель: 3D Визуализация -->
-            <section class="visual-section">
-                <canvas id="orbitCanvas"></canvas>
-                <div class="telemetry">
-                    <div>Положение КА: <span id="telPos">0</span>°</div>
-                    <div>Скорость (V): <span id="telSpeed">300</span> м/с</div>
-                </div>
-            </section>
+            <!-- Верхний ряд: 3D-сцена слева + Настройки справа -->
+            <div class="top-workspace">
+                <section class="visual-section">
+                    <canvas id="orbitCanvas"></canvas>
+                    <div class="telemetry">
+                        <span>Угол: <strong id="telPos">0</strong>°</span>
+                        <span>V: <strong>300</strong> м/с</span>
+                    </div>
+                </section>
 
-            <!-- Правая панель: Управление и Результаты -->
-            <section class="control-section">
-                <div class="card controls">
-                    <h2>Настройки манёвра</h2>
-                    
+                <section class="control-section card">
+                    <h2>Параметры</h2>
                     <div class="control-group">
-                        <label for="fuelLimit">Лимит топлива (Бюджет ΔV, м/с):</label>
+                        <label for="fuelLimit">Бюджет ΔV (м/с):</label>
                         <input type="number" id="fuelLimit" min="50" max="600" value="220" step="10">
                     </div>
 
                     <div class="control-group">
-                        <label for="maneuverAngle">Точка манёвра (угол на орбите): <span id="valManeuver">0</span>°</label>
+                        <label for="maneuverAngle">Точка манёвра: <strong id="valManeuver">0</strong>°</label>
                         <input type="range" id="maneuverAngle" min="0" max="360" value="0" step="5">
-                        <small class="hint">Узлы орбиты находятся на 0° и 180°.</small>
+                        <small class="hint">Узлы: 0° и 180°</small>
                     </div>
 
                     <div class="control-group">
-                        <label for="targetInclination">Требуемое изменение наклонения (Δi): <span id="valInclination">30</span>°</label>
+                        <label for="targetInclination">Наклонение (Δi): <strong id="valInclination">30</strong>°</label>
                         <input type="range" id="targetInclination" min="5" max="75" value="30" step="5">
                     </div>
 
                     <div class="button-actions">
-                        <button id="btnStart" class="btn primary">Запустить симуляцию</button>
-                        <button id="btnReset" class="btn secondary">Сбросить</button>
+                        <button id="btnStart" class="btn primary">Старт</button>
+                        <button id="btnReset" class="btn secondary">Сброс</button>
                     </div>
-                </div>
+                </section>
+            </div>
 
-                <div class="card results" id="resultCard">
-                    <h2>Численный итог и анализ</h2>
+            <!-- Нижний ряд: График затрат ΔV и численный итог -->
+            <section class="bottom-analytics card">
+                <div class="chart-wrapper">
+                    <div class="chart-header">График ΔV от угла манёвра (красная линия — бюджет)</div>
+                    <canvas id="chartCanvas"></canvas>
+                </div>
+                
+                <div class="results-wrapper">
                     <div class="metrics">
                         <div class="metric-box">
-                            <span class="label">Затраты ΔV (факт):</span>
+                            <span class="label">Факт ΔV</span>
                             <span id="resDeltaV" class="value">--</span>
                         </div>
                         <div class="metric-box">
-                            <span class="label">Теоретический минимум:</span>
+                            <span class="label">Идеал ΔV</span>
                             <span id="resIdealV" class="value">--</span>
                         </div>
                     </div>
                     <div id="statusMessage" class="status-msg">
-                        Настройте параметры, задайте лимит и запустите моделирование. Сцену выше можно вращать!
+                        Вращайте 3D-сцену пальцем/мышью. Выберите угол и нажмите «Старт».
                     </div>
                 </div>
             </section>
         </main>
-        
-        <footer>
-            <p>Учебная 3D-модель. Проекция трехмерного пространства рассчитана вручную матрицей поворота вокруг осей X и Y.</p>
-        </footer>
     </div>
     <script src="script.js"></script>
 </body>
