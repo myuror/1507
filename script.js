@@ -85,6 +85,11 @@ function project3D(x, y, z) {
     };
 }
 
+// Вычисление глубины (Z) для определения порядка отрисовки
+function getDepth(x, y, z) {
+    return x * Math.sin(camera.Alpha) + z * Math.cos(camera.Alpha);
+}
+
 function updateValues() {
     state.maneuverAngle = parseInt(sliderManeuver.value) || 0;
     state.deltaI = parseInt(sliderInclination.value) || 30;
@@ -109,47 +114,83 @@ function calculateDeltaV(uDeg, diDeg) {
     return { ideal: Math.round(idealDV), actual: Math.round(actualDV) };
 }
 
-// Детализированная отрисовка Земли
+// --- НОВАЯ ДЕТАЛИЗИРОВАННАЯ ЗЕМЛЯ ---
 function drawEarth(cx, cy, r) {
     ctx.save();
-    // Свечение атмосферы
-    const atmoGrad = ctx.createRadialGradient(cx, cy, r * 0.8, cx, cy, r * 1.35);
-    atmoGrad.addColorStop(0, 'rgba(56, 189, 248, 0.45)');
+
+    // 1. Свечение атмосферы
+    const atmoGrad = ctx.createRadialGradient(cx, cy, r * 0.9, cx, cy, r * 1.4);
+    atmoGrad.addColorStop(0, 'rgba(56, 189, 248, 0.4)');
+    atmoGrad.addColorStop(0.5, 'rgba(56, 189, 248, 0.1)');
     atmoGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
     ctx.beginPath();
-    ctx.arc(cx, cy, r * 1.35, 0, Math.PI * 2);
+    ctx.arc(cx, cy, r * 1.4, 0, Math.PI * 2);
     ctx.fillStyle = atmoGrad;
     ctx.fill();
 
-    // Океан
+    // 2. Океан
     const oceanGrad = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r);
-    oceanGrad.addColorStop(0, '#38bdf8');
-    oceanGrad.addColorStop(0.5, '#1d4ed8');
-    oceanGrad.addColorStop(1, '#0f172a');
-
+    oceanGrad.addColorStop(0, '#38bdf8'); 
+    oceanGrad.addColorStop(0.4, '#1d4ed8'); 
+    oceanGrad.addColorStop(1, '#0f172a'); 
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.fillStyle = oceanGrad;
     ctx.fill();
 
+    // 3. Ограничиваем область для материков и облаков
     ctx.clip();
 
-    // Материки
+    // Сдвиг материков в зависимости от вращения камеры
     const shiftX = Math.sin(camera.Alpha) * r * 0.4;
-    ctx.fillStyle = '#15803d';
+    const shiftY = Math.cos(camera.Beta) * r * 0.2; 
     
+    // 4. Материки
+    ctx.fillStyle = '#166534'; // Темно-зеленый
     ctx.beginPath();
-    ctx.ellipse(cx - r * 0.25 + shiftX, cy - r * 0.15, r * 0.38, r * 0.22, 0.3, 0, Math.PI * 2);
+    ctx.ellipse(cx - r * 0.25 + shiftX, cy - r * 0.15 + shiftY, r * 0.4, r * 0.3, 0.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(cx + r * 0.3 + shiftX, cy + r * 0.2 + shiftY, r * 0.3, r * 0.4, -0.3, 0, Math.PI * 2);
     ctx.fill();
 
+    // Светлые участки
+    ctx.fillStyle = '#4ade80'; 
     ctx.beginPath();
-    ctx.ellipse(cx + r * 0.3 + shiftX, cy + r * 0.25, r * 0.3, r * 0.35, -0.4, 0, Math.PI * 2);
+    ctx.ellipse(cx - r * 0.2 + shiftX, cy - r * 0.05 + shiftY, r * 0.15, r * 0.1, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+    
+    ctx.fillStyle = '#ca8a04'; // Песочный
+    ctx.beginPath();
+    ctx.ellipse(cx + r * 0.1 + shiftX, cy + r * 0.4 + shiftY, r * 0.1, r * 0.05, -0.1, 0, Math.PI * 2);
     ctx.fill();
 
-    // Облака
+    // 5. Облака
     ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
     ctx.beginPath();
-    ctx.ellipse(cx - shiftX * 0.5, cy - r * 0.4, r * 0.5, r * 0.1, 0.1, 0, Math.PI * 2);
+    ctx.ellipse(cx - r * 0.4 + shiftX * 0.5, cy - r * 0.3, r * 0.6, r * 0.15, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(cx + r * 0.2 + shiftX * 0.5, cy - r * 0.5, r * 0.4, r * 0.1, -0.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 6. Тень (Ночная сторона)
+    const shadowGrad = ctx.createRadialGradient(cx - r * 0.5, cy - r * 0.5, r * 0.3, cx + r * 0.2, cy + r * 0.2, r * 1.2);
+    shadowGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    shadowGrad.addColorStop(0.5, 'rgba(0, 0, 0, 0.6)');
+    shadowGrad.addColorStop(1, 'rgba(0, 0, 0, 0.9)');
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = shadowGrad;
+    ctx.fill();
+
+    // 7. Блик солнца
+    const highlightGrad = ctx.createRadialGradient(cx - r * 0.4, cy - r * 0.4, 0, cx - r * 0.4, cy - r * 0.4, r * 0.4);
+    highlightGrad.addColorStop(0, 'rgba(255, 255, 255, 0.4)');
+    highlightGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.beginPath();
+    ctx.arc(cx - r * 0.4, cy - r * 0.4, r * 0.4, 0, Math.PI * 2);
+    ctx.fillStyle = highlightGrad;
     ctx.fill();
 
     ctx.restore();
@@ -161,7 +202,7 @@ function drawSpacecraft(x, y, headingAngleRad) {
     ctx.translate(x, y);
     ctx.rotate(headingAngleRad);
 
-    // Огненный шлейф двигателя при импульсе
+    // Огненный шлейф
     if (state.running && !state.maneuverDone && Math.abs(state.shipAngle - state.maneuverAngle) <= 8) {
         ctx.beginPath();
         ctx.moveTo(-6, -3);
@@ -171,7 +212,7 @@ function drawSpacecraft(x, y, headingAngleRad) {
         ctx.fill();
     }
 
-    // Штанга солнечных батарей
+    // Штанга
     ctx.strokeStyle = '#94a3b8';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -179,18 +220,16 @@ function drawSpacecraft(x, y, headingAngleRad) {
     ctx.lineTo(0, 14);
     ctx.stroke();
 
-    // Солнечные батареи
+    // Батареи
     ctx.fillStyle = '#0284c7';
     ctx.strokeStyle = '#bae6fd';
     ctx.lineWidth = 0.8;
-
     ctx.fillRect(-3.5, -14, 7, 9);
     ctx.strokeRect(-3.5, -14, 7, 9);
-
     ctx.fillRect(-3.5, 5, 7, 9);
     ctx.strokeRect(-3.5, 5, 7, 9);
 
-    // Корпус КА
+    // Корпус
     ctx.fillStyle = '#e2e8f0';
     ctx.strokeStyle = '#334155';
     ctx.fillRect(-4.5, -4.5, 9, 9);
@@ -215,6 +254,47 @@ function drawSpacecraft(x, y, headingAngleRad) {
     ctx.restore();
 }
 
+// Отрисовка слоя орбиты (заднего или переднего)
+function drawOrbitLayer(radius, inclination, color, lineWidth, isFront) {
+    const diRad = inclination * Math.PI / 180;
+    const points = [];
+    
+    for (let a = 0; a <= 360; a += 3) {
+        let rad = a * Math.PI / 180;
+        let x0 = radius * Math.cos(rad);
+        let z0 = radius * Math.sin(rad);
+        let yNew = z0 * Math.sin(diRad);
+        let zNew = z0 * Math.cos(diRad);
+        
+        let pt = project3D(x0, yNew, zNew);
+        let depth = getDepth(x0, yNew, zNew);
+        points.push({ x: pt.x, y: pt.y, z: depth });
+    }
+    
+    ctx.beginPath();
+    let isDrawing = false;
+    
+    for (let i = 0; i < points.length; i++) {
+        // Если рисуем передний план, берем точки с отрицательной глубиной (ближе к камере)
+        let condition = isFront ? (points[i].z < 0) : (points[i].z >= 0);
+        
+        if (condition) {
+            if (!isDrawing) { 
+                ctx.moveTo(points[i].x, points[i].y); 
+                isDrawing = true; 
+            } else { 
+                ctx.lineTo(points[i].x, points[i].y); 
+            }
+        } else { 
+            isDrawing = false; 
+        }
+    }
+    
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lineWidth;
+    ctx.stroke();
+}
+
 function draw() {
     const { w, h } = view3D;
     ctx.clearRect(0, 0, w, h);
@@ -227,7 +307,7 @@ function draw() {
         ctx.fill();
     });
 
-    // Линия узлов
+    // Линия узлов (она на нулевой глубине, рисуем до Земли)
     ctx.beginPath();
     let pNodeLeft = project3D(-ORBIT_RADIUS - 18, 0, 0);
     let pNodeRight = project3D(ORBIT_RADIUS + 18, 0, 0);
@@ -239,50 +319,29 @@ function draw() {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Исходная орбита
-    ctx.beginPath();
-    for (let a = 0; a <= 360; a += 3) {
-        let rad = a * Math.PI / 180;
-        let pt = project3D(ORBIT_RADIUS * Math.cos(rad), 0, ORBIT_RADIUS * Math.sin(rad));
-        if (a === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
-    }
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    // Конечная орбита
-    ctx.beginPath();
     const diRad = state.deltaI * Math.PI / 180;
-    for (let a = 0; a <= 360; a += 3) {
-        let rad = a * Math.PI / 180;
-        let x0 = ORBIT_RADIUS * Math.cos(rad);
-        let z0 = ORBIT_RADIUS * Math.sin(rad);
-        let yNew = z0 * Math.sin(diRad);
-        let zNew = z0 * Math.cos(diRad);
-        
-        let pt = project3D(x0, yNew, zNew);
-        if (a === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
-    }
-    ctx.strokeStyle = '#10b981';
-    ctx.lineWidth = 2;
-    ctx.stroke();
 
-    // Земля
-    const planetPos = project3D(0, 0, 0);
-    drawEarth(planetPos.x, planetPos.y, Math.max(16, ORBIT_RADIUS * 0.22));
+    // === ЗАДНЯЯ ЧАСТЬ СЦЕНЫ (Z >= 0) ===
+    drawOrbitLayer(ORBIT_RADIUS, 0, 'rgba(148, 163, 184, 0.55)', 1.5, false); // Исходная
+    drawOrbitLayer(ORBIT_RADIUS, state.deltaI, '#10b981', 2, false); // Конечная
 
-    // Точка манёвра
+    // Вычисляем глубину точки манёвра
     const mRad = state.maneuverAngle * Math.PI / 180;
-    const mPt = project3D(ORBIT_RADIUS * Math.cos(mRad), 0, ORBIT_RADIUS * Math.sin(mRad));
-    ctx.beginPath();
-    ctx.arc(mPt.x, mPt.y, 5, 0, 2 * Math.PI);
-    ctx.fillStyle = '#f59e0b';
-    ctx.fill();
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 1;
-    ctx.stroke();
+    const mPt3D = { x: ORBIT_RADIUS * Math.cos(mRad), y: 0, z: ORBIT_RADIUS * Math.sin(mRad) };
+    const mDepth = getDepth(mPt3D.x, mPt3D.y, mPt3D.z);
+    const mPt = project3D(mPt3D.x, mPt3D.y, mPt3D.z);
+    
+    if (mDepth >= 0) {
+        ctx.beginPath();
+        ctx.arc(mPt.x, mPt.y, 5, 0, 2 * Math.PI);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+    }
 
-    // Космический аппарат
+    // Вычисляем координаты и глубину КА
     const getShipPos3D = (deg) => {
         const rad = deg * Math.PI / 180;
         let x = ORBIT_RADIUS * Math.cos(rad);
@@ -291,14 +350,44 @@ function draw() {
             y = z * Math.sin(diRad);
             z = z * Math.cos(diRad);
         }
-        return project3D(x, y, z);
+        return { x, y, z };
     };
+    const shipPos = getShipPos3D(state.shipAngle);
+    const shipDepth = getDepth(shipPos.x, shipPos.y, shipPos.z);
+    
+    if (shipDepth >= 0) {
+        const currPt = project3D(shipPos.x, shipPos.y, shipPos.z);
+        const nextPos = getShipPos3D((state.shipAngle + 3) % 360);
+        const nextPt = project3D(nextPos.x, nextPos.y, nextPos.z);
+        const heading = Math.atan2(nextPt.y - currPt.y, nextPt.x - currPt.x);
+        drawSpacecraft(currPt.x, currPt.y, heading);
+    }
 
-    const currPt = getShipPos3D(state.shipAngle);
-    const nextPt = getShipPos3D((state.shipAngle + 3) % 360);
-    const heading = Math.atan2(nextPt.y - currPt.y, nextPt.x - currPt.x);
+    // === ЗЕМЛЯ (В ЦЕНТРЕ) ===
+    const planetPos = project3D(0, 0, 0);
+    drawEarth(planetPos.x, planetPos.y, Math.max(16, ORBIT_RADIUS * 0.22));
 
-    drawSpacecraft(currPt.x, currPt.y, heading);
+    // === ПЕРЕДНЯЯ ЧАСТЬ СЦЕНЫ (Z < 0) ===
+    drawOrbitLayer(ORBIT_RADIUS, 0, 'rgba(148, 163, 184, 0.55)', 1.5, true); // Исходная
+    drawOrbitLayer(ORBIT_RADIUS, state.deltaI, '#10b981', 2, true); // Конечная
+
+    if (mDepth < 0) {
+        ctx.beginPath();
+        ctx.arc(mPt.x, mPt.y, 5, 0, 2 * Math.PI);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+    }
+
+    if (shipDepth < 0) {
+        const currPt = project3D(shipPos.x, shipPos.y, shipPos.z);
+        const nextPos = getShipPos3D((state.shipAngle + 3) % 360);
+        const nextPt = project3D(nextPos.x, nextPos.y, nextPos.z);
+        const heading = Math.atan2(nextPt.y - currPt.y, nextPt.x - currPt.x);
+        drawSpacecraft(currPt.x, currPt.y, heading);
+    }
 }
 
 // График зависимости ΔV от угла
@@ -452,7 +541,7 @@ btnReset.addEventListener('click', () => {
     statusMessage.innerText = "Параметры сброшены. Выберите угол и нажмите «Старт».";
 });
 
-// Гарантированный запуск после просчёта разметки
+// Запуск после инициализации
 requestAnimationFrame(() => {
     updateValues();
     resizeCanvases();
