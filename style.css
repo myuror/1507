@@ -73,7 +73,7 @@ main {
     padding: 6px;
     border: 1px solid #233554;
     cursor: grab;
-    touch-action: none;
+    touch-action: none; /* Важно для мобильных, чтобы не скроллилось при вращении */
 }
 
 .visual-section:active {
@@ -125,6 +125,7 @@ h2 {
 .control-group {
     display: flex;
     flex-direction: column;
+    margin-bottom: 6px;
 }
 
 label {
@@ -276,13 +277,95 @@ input[type="range"]::-webkit-slider-thumb {
 .status-msg.error { border-left-color: var(--error); background: rgba(239, 68, 68, 0.12); }
 .status-msg.warning { border-left-color: var(--warning); background: rgba(245, 158, 11, 0.12); }
 
-@media (max-width: 420px) {
-    #app-container { padding: 5px; gap: 5px; }
-    .top-workspace, .bottom-analytics { gap: 5px; }
-    .card { padding: 7px; }
-    .bottom-analytics { flex-direction: column; flex: 1; }
-    .chart-wrapper { flex: 1.1; }
-    .results-wrapper { flex: 0.9; flex-direction: row; }
-    .metrics { flex-direction: column; width: 34%; justify-content: center; }
-    .status-msg { width: 66%; font-size: 0.7rem; }
+/* =========================================
+   МОБИЛЬНАЯ АДАПТАЦИЯ (Для телефонов)
+   ========================================= */
+@media (max-width: 768px) {
+    html, body {
+        height: auto; /* Разрешаем скролл страницы, если контент не влезает */
+        overflow-y: auto;
+    }
+    
+    #app-container {
+        height: auto;
+        min-height: 100dvh;
+        padding: 10px;
+        gap: 12px;
+    }
+
+    main {
+        gap: 12px;
+    }
+
+    /* Стеклянная раскладка: Сцена сверху, управление снизу */
+    .top-workspace {
+        flex-direction: column;
+        flex: none;
+    }
+
+    /* Увеличиваем 3D сцену, чтобы её было видно */
+    .visual-section {
+        flex: none;
+        height: 380px; 
+        width: 100%;
+    }
+
+    /* Настройки делаем крупными и удобными */
+    .control-section {
+        flex: none;
+        width: 100%;
+        padding: 15px;
+    }
+
+    h2 { font-size: 1.1rem; margin-bottom: 12px; }
+
+    .control-group { margin-bottom: 16px; }
+
+    label { font-size: 0.95rem; margin-bottom: 8px; }
+
+    input[type="number"] { font-size: 1rem; padding: 10px; }
+
+    /* Увеличенные ползунки под палец */
+    input[type="range"] { height: 10px; }
+    input[type="range"]::-webkit-slider-thumb {
+        width: 26px;
+        height: 26px;
+        margin-top: -1px; /* Центровка */
+    }
+
+    /* Крупные кнопки */
+    .btn {
+        padding: 14px;
+        font-size: 1.1rem;
+        border-radius: 8px;
+    }
+
+    /* Нижняя аналитика */
+    .bottom-analytics {
+        flex-direction: column;
+        flex: none;
+        gap: 12px;
+    }
+
+    .chart-wrapper {
+        height: 200px;
+        flex: none;
+    }
+
+    #chartCanvas { height: 100%; }
+
+    .results-wrapper {
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .metric-box { padding: 10px; }
+    .metric-box .label { font-size: 0.85rem; }
+    .metric-box .value { font-size: 1.1rem; }
+
+    .status-msg {
+        font-size: 0.9rem;
+        padding: 12px;
+        min-height: 60px;
+    }
 }
