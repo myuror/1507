@@ -41,8 +41,7 @@ let state = {
     shipAngle: 0,
     maneuverAngle: 0,
     deltaI: 30,
-    maneuverPassed: false, // Аппарат прошёл точку манёвра
-    orbitChanged: false    // Хватило ли топлива на переход
+    maneuverDone: false
 };
 
 // Безопасная подстройка размеров холстов
@@ -113,6 +112,7 @@ function calculateDeltaV(uDeg, diDeg) {
 // Детализированная отрисовка Земли
 function drawEarth(cx, cy, r) {
     ctx.save();
+    // Свечение атмосферы
     const atmoGrad = ctx.createRadialGradient(cx, cy, r * 0.8, cx, cy, r * 1.35);
     atmoGrad.addColorStop(0, 'rgba(56, 189, 248, 0.45)');
     atmoGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
@@ -121,6 +121,7 @@ function drawEarth(cx, cy, r) {
     ctx.fillStyle = atmoGrad;
     ctx.fill();
 
+    // Океан
     const oceanGrad = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r);
     oceanGrad.addColorStop(0, '#38bdf8');
     oceanGrad.addColorStop(0.5, '#1d4ed8');
@@ -133,6 +134,7 @@ function drawEarth(cx, cy, r) {
 
     ctx.clip();
 
+    // Материки
     const shiftX = Math.sin(camera.Alpha) * r * 0.4;
     ctx.fillStyle = '#15803d';
     
@@ -144,6 +146,7 @@ function drawEarth(cx, cy, r) {
     ctx.ellipse(cx + r * 0.3 + shiftX, cy + r * 0.25, r * 0.3, r * 0.35, -0.4, 0, Math.PI * 2);
     ctx.fill();
 
+    // Облака
     ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
     ctx.beginPath();
     ctx.ellipse(cx - shiftX * 0.5, cy - r * 0.4, r * 0.5, r * 0.1, 0.1, 0, Math.PI * 2);
@@ -159,7 +162,7 @@ function drawSpacecraft(x, y, headingAngleRad) {
     ctx.rotate(headingAngleRad);
 
     // Огненный шлейф двигателя при импульсе
-    if (state.running && !state.maneuverPassed && Math.abs(state.shipAngle - state.maneuverAngle) <= 8) {
+    if (state.running && !state.maneuverDone && Math.abs(state.shipAngle - state.maneuverAngle) <= 8) {
         ctx.beginPath();
         ctx.moveTo(-6, -3);
         ctx.lineTo(-16, 0);
@@ -284,7 +287,7 @@ function draw() {
         const rad = deg * Math.PI / 180;
         let x = ORBIT_RADIUS * Math.cos(rad);
         let y = 0, z = ORBIT_RADIUS * Math.sin(rad);
-        if (state.orbitChanged) {
+        if (state.maneuverDone) {
             y = z * Math.sin(diRad);
             z = z * Math.cos(diRad);
         }
@@ -326,119 +329,131 @@ function drawChart() {
         chartCtx.fillText(val, 2, y + 3);
     });
 
-[0, 90, 180, 270, 360].forEach(deg => {
-const x = padL + (deg / 360) * plotW;
-chartCtx.fillText(deg + '°', x - 8, h - 3);
-});
-// Красная линия бюджета
-if (budget <= maxDV) {
-const yBudget = padT + plotH - (budget / maxDV) * plotH;
-chartCtx.beginPath();
-chartCtx.moveTo(padL, yBudget);
-chartCtx.lineTo(w - padR, yBudget);
-chartCtx.strokeStyle = '#ef4444';
-chartCtx.setLineDash([4, 3]);
-chartCtx.stroke();
-chartCtx.setLineDash([]);
+    [0, 90, 180, 270, 360].forEach(deg => {
+        const x = padL + (deg / 360) * plotW;
+        chartCtx.fillText(deg + '°', x - 8, h - 3);
+    });
+
+    // Красная линия бюджета
+    if (budget <= maxDV) {
+        const yBudget = padT + plotH - (budget / maxDV) * plotH;
+        chartCtx.beginPath();
+        chartCtx.moveTo(padL, yBudget);
+        chartCtx.lineTo(w - padR, yBudget);
+        chartCtx.strokeStyle = '#ef4444';
+        chartCtx.setLineDash([4, 3]);
+        chartCtx.stroke();
+        chartCtx.setLineDash([]);
+    }
+
+    // Кривая ΔV(u)
+    chartCtx.beginPath();
+    for (let deg = 0; deg <= 360; deg += 4) {
+        const dv = calculateDeltaV(deg, state.deltaI).actual;
+        const x = padL + (deg / 360) * plotW;
+        const y = padT + plotH - (Math.min(dv, maxDV) / maxDV) * plotH;
+        if (deg === 0) chartCtx.moveTo(x, y); else chartCtx.lineTo(x, y);
+    }
+    chartCtx.strokeStyle = '#3b82f6';
+    chartCtx.lineWidth = 2;
+    chartCtx.stroke();
+
+    // Текущая точка на графике
+    const currDV = calculateDeltaV(state.maneuverAngle, state.deltaI).actual;
+    const cx = padL + (state.maneuverAngle / 360) * plotW;
+    const cy = padT + plotH - (Math.min(currDV, maxDV) / maxDV) * plotH;
+    chartCtx.beginPath();
+    chartCtx.arc(cx, cy, 4, 0, Math.PI * 2);
+    chartCtx.fillStyle = currDV <= budget ? '#10b981' : '#ef4444';
+    chartCtx.fill();
+    chartCtx.strokeStyle = '#fff';
+    chartCtx.lineWidth = 1;
+    chartCtx.stroke();
 }
-// Кривая ΔV(u)
-chartCtx.beginPath();
-for (let deg = 0; deg <= 360; deg += 4) {
-const dv = calculateDeltaV(deg, state.deltaI).actual;
-const x = padL + (deg / 360) * plotW;
-const y = padT + plotH - (Math.min(dv, maxDV) / maxDV) * plotH;
-if (deg === 0) chartCtx.moveTo(x, y); else chartCtx.lineTo(x, y);
-}
-chartCtx.strokeStyle = '#3b82f6';
-chartCtx.lineWidth = 2;
-chartCtx.stroke();
-// Текущая точка на графике
-const currDV = calculateDeltaV(state.maneuverAngle, state.deltaI).actual;
-const cx = padL + (state.maneuverAngle / 360) * plotW;
-const cy = padT + plotH - (Math.min(currDV, maxDV) / maxDV) * plotH;
-chartCtx.beginPath();
-chartCtx.arc(cx, cy, 4, 0, Math.PI * 2);
-chartCtx.fillStyle = currDV <= budget ? '#10b981' : '#ef4444';
-chartCtx.fill();
-chartCtx.strokeStyle = '#fff';
-chartCtx.lineWidth = 1;
-chartCtx.stroke();
-}
+
 function simulationLoop() {
-if (!state.running) return;
-state.shipAngle = (state.shipAngle + 2) % 360;
-telPos.innerText = state.shipAngle;
-if (!state.maneuverPassed && Math.abs(state.shipAngle - state.maneuverAngle) <= 2) {
-state.maneuverPassed = true;
-evaluateManeuver();
+    if (!state.running) return;
+    state.shipAngle = (state.shipAngle + 2) % 360;
+    telPos.innerText = state.shipAngle;
+    
+    if (!state.maneuverDone && Math.abs(state.shipAngle - state.maneuverAngle) <= 2) {
+        state.maneuverDone = true;
+        evaluateManeuver();
+    }
+    
+    draw();
+    requestAnimationFrame(simulationLoop);
 }
-draw();
-requestAnimationFrame(simulationLoop);
-}
+
 function evaluateManeuver() {
-const costs = calculateDeltaV(state.maneuverAngle, state.deltaI);
-const userFuelLimit = parseInt(inputFuelLimit.value) || 220;
-resDeltaV.innerText = costs.actual + " м/с";
-resIdealV.innerText = costs.ideal + " м/с";
-if (costs.actual <= userFuelLimit) {
-state.orbitChanged = true;
-statusMessage.className = "status-msg success";
-statusMessage.innerHTML = <strong>Успех!</strong> Затрачено ${costs.actual} м/с (лимит ${userFuelLimit} м/с). Орбита перестроена.;
-} else {
-state.orbitChanged = false;
-statusMessage.className = "status-msg error";
-statusMessage.innerHTML = <strong>Провал!</strong> Нужно ${costs.actual} м/с, а бюджет ${userFuelLimit} м/с. Выберите угол ближе к 0° или 180°.;
+    const costs = calculateDeltaV(state.maneuverAngle, state.deltaI);
+    const userFuelLimit = parseInt(inputFuelLimit.value) || 220;
+    resDeltaV.innerText = costs.actual + " м/с";
+    resIdealV.innerText = costs.ideal + " м/с";
+    
+    if (costs.actual <= userFuelLimit) {
+        statusMessage.className = "status-msg success";
+        statusMessage.innerHTML = `<strong>Успех!</strong> Затрачено ${costs.actual} м/с (лимит ${userFuelLimit} м/с). Орбита перестроена.`;
+    } else {
+        statusMessage.className = "status-msg error";
+        statusMessage.innerHTML = `<strong>Провал!</strong> Нужно ${costs.actual} м/с, а бюджет ${userFuelLimit} м/с. Выберите угол ближе к 0° или 180°.`;
+    }
 }
-}
+
 // Вращение 3D-сцены
 const vSection = document.querySelector('.visual-section');
+
 function startDrag(e) {
-isDragging = true;
-const pt = e.touches ? e.touches[0] : e;
-previousMousePosition = { x: pt.clientX, y: pt.clientY };
+    isDragging = true;
+    const pt = e.touches ? e.touches[0] : e;
+    previousMousePosition = { x: pt.clientX, y: pt.clientY };
 }
+
 function drag(e) {
-if (!isDragging) return;
-const pt = e.touches ? e.touches[0] : e;
-camera.Alpha += (pt.clientX - previousMousePosition.x) * 0.012;
-camera.Beta += (pt.clientY - previousMousePosition.y) * 0.012;
-camera.Beta = Math.max(0.08, Math.min(Math.PI / 2 - 0.08, camera.Beta));
-previousMousePosition = { x: pt.clientX, y: pt.clientY };
-draw();
+    if (!isDragging) return;
+    const pt = e.touches ? e.touches[0] : e;
+    camera.Alpha += (pt.clientX - previousMousePosition.x) * 0.012;
+    camera.Beta += (pt.clientY - previousMousePosition.y) * 0.012;
+    camera.Beta = Math.max(0.08, Math.min(Math.PI / 2 - 0.08, camera.Beta));
+    previousMousePosition = { x: pt.clientX, y: pt.clientY };
+    draw();
 }
+
 function stopDrag() { isDragging = false; }
+
 vSection.addEventListener('mousedown', startDrag);
 window.addEventListener('mousemove', drag);
 window.addEventListener('mouseup', stopDrag);
 vSection.addEventListener('touchstart', startDrag, { passive: true });
 window.addEventListener('touchmove', drag, { passive: true });
 window.addEventListener('touchend', stopDrag);
+
 // Кнопки
 btnStart.addEventListener('click', () => {
-if (state.running) return;
-state.running = true;
-state.maneuverPassed = false;
-state.orbitChanged = false;
-state.shipAngle = (state.maneuverAngle + 180) % 360;
-statusMessage.className = "status-msg warning";
-statusMessage.innerText = "Аппарат движется к точке манёвра...";
-simulationLoop();
+    if (state.running) return;
+    state.running = true;
+    state.maneuverDone = false;
+    state.shipAngle = (state.maneuverAngle + 180) % 360;
+    statusMessage.className = "status-msg warning";
+    statusMessage.innerText = "Аппарат движется к точке манёвра...";
+    simulationLoop();
 });
+
 btnReset.addEventListener('click', () => {
-state.running = false;
-state.maneuverPassed = false;
-state.orbitChanged = false;
-state.shipAngle = 0;
-sliderManeuver.value = 0;
-sliderInclination.value = 30;
-updateValues();
-resDeltaV.innerText = "--";
-resIdealV.innerText = "--";
-statusMessage.className = "status-msg";
-statusMessage.innerText = "Параметры сброшены. Выберите угол и нажмите «Старт».";
+    state.running = false;
+    state.maneuverDone = false;
+    state.shipAngle = 0;
+    sliderManeuver.value = 0;
+    sliderInclination.value = 30;
+    updateValues();
+    resDeltaV.innerText = "--";
+    resIdealV.innerText = "--";
+    statusMessage.className = "status-msg";
+    statusMessage.innerText = "Параметры сброшены. Выберите угол и нажмите «Старт».";
 });
-// Гарантированный запуск после загрузки DOM
-window.addEventListener('DOMContentLoaded', () => {
-updateValues();
-resizeCanvases();
+
+// Гарантированный запуск после просчёта разметки
+requestAnimationFrame(() => {
+    updateValues();
+    resizeCanvases();
 });
