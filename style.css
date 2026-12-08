@@ -36,8 +36,14 @@ html, body {
 }
 
 header {
-    text-align: center;
     flex-shrink: 0;
+}
+
+.header-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 10px;
 }
 
 h1 {
@@ -46,26 +52,99 @@ h1 {
     color: #fff;
 }
 
+/* Навигация */
+.nav-controls {
+    display: none; /* Скрыто на десктопе */
+    align-items: center;
+    gap: 12px;
+}
+
+.nav-btn {
+    background: #233554;
+    color: #fff;
+    border: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    font-size: 1.2rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+#screenIndicator { font-size: 0.9rem; color: var(--text-muted); font-family: monospace; }
+
 main {
     flex: 1;
     min-height: 0;
+    position: relative;
+}
+
+/* Экраны */
+.screen {
+    display: none;
+    height: 100%;
+    width: 100%;
+}
+.screen.active {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    animation: fadeIn 0.3s ease-in-out;
 }
 
-.top-workspace {
-    flex: 1.35;
-    min-height: 0;
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* --- ЭКРАН СТАРТА --- */
+.start-content {
+    flex: 1;
     display: flex;
-    flex-direction: row;
-    gap: 8px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+    background: radial-gradient(circle at center, #1e3a8a 0%, transparent 60%);
+    border-radius: 12px;
+    border: 1px solid #233554;
 }
+.start-icon { font-size: 4rem; margin-bottom: 20px; animation: float 3s ease-in-out infinite; }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+.start-content h2 { font-size: 2rem; margin-bottom: 15px; color: #fff; }
+.start-content p { color: var(--text-muted); max-width: 500px; line-height: 1.5; margin-bottom: 30px; font-size: 1.1rem; }
+.big-btn { padding: 15px 30px; font-size: 1.1rem; width: auto; min-width: 250px; }
 
+/* --- ЭКРАН НАСТРОЕК --- */
+#screenSetup {
+    justify-content: center;
+    align-items: center;
+}
+.control-section {
+    width: 100%;
+    max-width: 500px;
+    padding: 20px;
+}
+.control-section h2 { font-size: 1.2rem; margin-bottom: 20px; }
+.control-group { margin-bottom: 20px; }
+.control-group label { font-size: 1rem; margin-bottom: 8px; display: block; }
+input[type="number"] { font-size: 1rem; padding: 10px; }
+input[type="range"] { height: 8px; }
+input[type="range"]::-webkit-slider-thumb { width: 24px; height: 24px; margin-top: -1px; }
+
+/* --- ЭКРАН СИМУЛЯЦИИ --- */
+.sim-layout {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
 .visual-section {
-    flex: 1.15;
-    min-width: 0;
+    flex: 1;
     min-height: 0;
+    position: relative;
     display: flex;
     flex-direction: column;
     background: #03060d;
@@ -73,299 +152,135 @@ main {
     padding: 6px;
     border: 1px solid #233554;
     cursor: grab;
-    touch-action: none; /* Важно для мобильных, чтобы не скроллилось при вращении */
+    touch-action: none;
 }
+.visual-section:active { cursor: grabbing; }
+#orbitCanvas { flex: 1; width: 100%; min-height: 0; display: block; }
 
-.visual-section:active {
-    cursor: grabbing;
-}
-
-#orbitCanvas {
-    flex: 1;
-    width: 100%;
-    min-height: 0;
-    display: block;
+.rotation-hint {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,0.6);
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    color: #cbd5e1;
+    pointer-events: none;
+    opacity: 0.8;
 }
 
 .telemetry {
     display: flex;
     justify-content: space-between;
     background: rgba(18, 26, 43, 0.9);
-    padding: 4px 8px;
+    padding: 5px 10px;
     border-radius: 4px;
-    margin-top: 6px;
+    margin-top: 5px;
     font-family: monospace;
-    font-size: 0.78rem;
+    font-size: 0.8rem;
     color: #00ffcc;
-    flex-shrink: 0;
 }
 
-.card {
-    background-color: var(--card-bg);
-    border-radius: 8px;
-    padding: 10px;
-    border: 1px solid #233554;
-}
-
-.control-section {
-    flex: 0.85;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-}
-
-h2 {
-    font-size: 0.9rem;
-    border-bottom: 1px solid #233554;
-    padding-bottom: 4px;
-    margin-bottom: 4px;
-}
-
-.control-group {
-    display: flex;
-    flex-direction: column;
-    margin-bottom: 6px;
-}
-
-label {
-    font-size: 0.78rem;
-    margin-bottom: 3px;
-    color: #cbd5e1;
-}
-
-input[type="number"] {
-    width: 100%;
-    padding: 5px 8px;
-    background: #0a101d;
-    border: 1px solid #233554;
-    color: #fff;
-    border-radius: 5px;
-    font-size: 0.85rem;
-}
-
-input[type="range"] {
-    width: 100%;
-    height: 6px;
-    border-radius: 4px;
-    background: #233554;
-    outline: none;
-    -webkit-appearance: none;
-}
-
-input[type="range"]::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    background: var(--accent);
-    cursor: pointer;
-}
-
-.hint {
-    font-size: 0.68rem;
-    color: var(--text-muted);
-    margin-top: 2px;
-}
-
-.button-actions {
-    display: flex;
-    gap: 6px;
-    margin-top: 4px;
-}
-
-.btn {
-    flex: 1;
-    padding: 8px 4px;
-    border: none;
-    border-radius: 5px;
-    font-size: 0.82rem;
-    font-weight: 600;
-    cursor: pointer;
-}
-
+.sim-controls { display: flex; gap: 10px; }
+.btn { flex: 1; padding: 12px; border: none; border-radius: 6px; font-size: 1rem; font-weight: 600; cursor: pointer; }
 .btn.primary { background-color: var(--accent); color: #fff; }
 .btn.secondary { background-color: #2a3b5c; color: var(--text-main); }
 
 .bottom-analytics {
-    flex: 0.85;
-    min-height: 0;
+    flex: 0.8;
     display: flex;
-    flex-direction: row;
+    flex-direction: column;
     gap: 10px;
 }
+.card { background-color: var(--card-bg); border-radius: 8px; padding: 10px; border: 1px solid #233554; }
+.chart-wrapper { flex: 1; min-height: 150px; display: flex; flex-direction: column; }
+.chart-header { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 5px; }
+#chartCanvas { flex: 1; width: 100%; background: #080d18; border-radius: 4px; border: 1px solid #1e293b; }
 
-.chart-wrapper {
-    flex: 1.1;
-    min-width: 0;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-}
-
-.chart-header {
-    font-size: 0.72rem;
-    line-height: 1.2;
-    color: var(--text-muted);
-    margin-bottom: 4px;
-    flex-shrink: 0;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-#chartCanvas {
-    flex: 1;
-    width: 100%;
-    min-height: 0;
-    background: #080d18;
-    border-radius: 5px;
-    border: 1px solid #1e293b;
-    display: block;
-}
-
-.results-wrapper {
-    flex: 0.9;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 6px;
-}
-
-.metrics {
-    display: flex;
-    gap: 6px;
-}
-
-.metric-box {
-    flex: 1;
-    background: #0a101d;
-    padding: 5px;
-    border-radius: 5px;
-    text-align: center;
-    border: 1px solid #1e293b;
-}
-
-.metric-box .label {
-    display: block;
-    font-size: 0.68rem;
-    color: var(--text-muted);
-}
-
-.metric-box .value {
-    font-size: 0.88rem;
-    font-weight: bold;
-    font-family: monospace;
-    color: #fff;
-}
-
-.status-msg {
-    flex: 1;
-    padding: 6px 8px;
-    border-radius: 5px;
-    font-size: 0.74rem;
-    line-height: 1.25;
-    background: #0a101d;
-    border-left: 3px solid var(--accent);
-    overflow-y: auto;
-    display: flex;
-    align-items: center;
-}
-
+.results-wrapper { display: flex; gap: 10px; }
+.metrics { display: flex; gap: 8px; width: 40%; }
+.metric-box { flex: 1; background: #0a101d; padding: 5px; border-radius: 5px; text-align: center; border: 1px solid #1e293b; display: flex; flex-direction: column; justify-content: center; }
+.metric-box .label { font-size: 0.7rem; color: var(--text-muted); }
+.metric-box .value { font-size: 0.9rem; font-weight: bold; font-family: monospace; color: #fff; }
+.status-msg { flex: 1; padding: 10px; border-radius: 5px; font-size: 0.8rem; background: #0a101d; border-left: 3px solid var(--accent); display: flex; align-items: center; }
 .status-msg.success { border-left-color: var(--success); background: rgba(16, 185, 129, 0.12); }
 .status-msg.error { border-left-color: var(--error); background: rgba(239, 68, 68, 0.12); }
 .status-msg.warning { border-left-color: var(--warning); background: rgba(245, 158, 11, 0.12); }
 
 /* =========================================
-   МОБИЛЬНАЯ АДАПТАЦИЯ (Для телефонов)
+   ДЕСКТОПНАЯ ВЕРСИЯ (Показываем всё сразу)
    ========================================= */
-@media (max-width: 768px) {
-    html, body {
-        height: auto; /* Разрешаем скролл страницы, если контент не влезает */
-        overflow-y: auto;
+@media (min-width: 769px) {
+    .nav-controls { display: none !important; }
+    .screen { display: none; }
+    
+    /* На десктопе показываем настройки и симуляцию вместе */
+    #screenStart { display: none !important; }
+    
+    #screenSetup, #screenSim {
+        display: flex;
+        flex-direction: row;
+        height: 100%;
+        gap: 10px;
+    }
+
+    #screenSetup {
+        flex: 0.35;
+        max-width: 350px;
     }
     
-    #app-container {
-        height: auto;
-        min-height: 100dvh;
-        padding: 10px;
-        gap: 12px;
+    .control-section { height: 100%; max-width: none; }
+    
+    #screenSim {
+        flex: 0.65;
     }
 
-    main {
-        gap: 12px;
+    .sim-layout {
+        flex-direction: row;
     }
-
-    /* Стеклянная раскладка: Сцена сверху, управление снизу */
-    .top-workspace {
-        flex-direction: column;
-        flex: none;
-    }
-
-    /* Увеличиваем 3D сцену, чтобы её было видно */
+    
     .visual-section {
-        flex: none;
-        height: 380px; 
-        width: 100%;
+        flex: 1.2;
     }
-
-    /* Настройки делаем крупными и удобными */
-    .control-section {
-        flex: none;
-        width: 100%;
-        padding: 15px;
-    }
-
-    h2 { font-size: 1.1rem; margin-bottom: 12px; }
-
-    .control-group { margin-bottom: 16px; }
-
-    label { font-size: 0.95rem; margin-bottom: 8px; }
-
-    input[type="number"] { font-size: 1rem; padding: 10px; }
-
-    /* Увеличенные ползунки под палец */
-    input[type="range"] { height: 10px; }
-    input[type="range"]::-webkit-slider-thumb {
-        width: 26px;
-        height: 26px;
-        margin-top: -1px; /* Центровка */
-    }
-
-    /* Крупные кнопки */
-    .btn {
-        padding: 14px;
-        font-size: 1.1rem;
-        border-radius: 8px;
-    }
-
-    /* Нижняя аналитика */
+    
     .bottom-analytics {
-        flex-direction: column;
-        flex: none;
-        gap: 12px;
+        flex: 0.8;
+        justify-content: space-between;
     }
-
-    .chart-wrapper {
-        height: 200px;
-        flex: none;
-    }
-
-    #chartCanvas { height: 100%; }
-
+    
     .results-wrapper {
         flex-direction: column;
-        gap: 12px;
     }
-
-    .metric-box { padding: 10px; }
-    .metric-box .label { font-size: 0.85rem; }
-    .metric-box .value { font-size: 1.1rem; }
-
+    
+    .metrics {
+        width: 100%;
+    }
+    
     .status-msg {
-        font-size: 0.9rem;
-        padding: 12px;
-        min-height: 60px;
+        flex: 1;
     }
+}
+
+/* =========================================
+   МОБИЛЬНАЯ ВЕРСИЯ
+   ========================================= */
+@media (max-width: 768px) {
+    html, body { overflow-y: hidden; }
+    
+    .nav-controls { display: flex; }
+    
+    .sim-layout {
+        height: 100%;
+        gap: 8px;
+    }
+    
+    .bottom-analytics {
+        flex: none;
+        height: 220px;
+    }
+
+    .results-wrapper { flex-direction: column; }
+    .metrics { width: 100%; }
 }
