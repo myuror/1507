@@ -9,21 +9,31 @@
 <body>
     <div id="app-container">
         <header>
-            <h1>Изменение плоскости орбиты (3D)</h1>
+            <div class="header-content">
+                <h1>Орбитальный манёвр (3D)</h1>
+                <div class="nav-controls">
+                    <button id="btnPrev" class="nav-btn">←</button>
+                    <span id="screenIndicator">1/3</span>
+                    <button id="btnNext" class="nav-btn">→</button>
+                </div>
+            </div>
         </header>
 
         <main>
-            <div class="top-workspace">
-                <section class="visual-section">
-                    <canvas id="orbitCanvas" width="400" height="400"></canvas>
-                    <div class="telemetry">
-                        <span>Угол: <strong id="telPos">0</strong>°</span>
-                        <span>V: <strong>300</strong> м/с</span>
-                    </div>
-                </section>
+            <!-- ЭКРАН 1: СТАРТ -->
+            <section class="screen active" id="screenStart">
+                <div class="start-content">
+                    <div class="start-icon">🌍</div>
+                    <h2>Космическая миссия</h2>
+                    <p>Измените плоскость орбиты спутника. Рассчитайте бюджет топлива и выполните манёвр в нужной точке.</p>
+                    <button id="btnToSetup" class="btn primary big-btn">Начать подготовку</button>
+                </div>
+            </section>
 
-                <section class="control-section card">
-                    <h2>Параметры</h2>
+            <!-- ЭКРАН 2: ПАРАМЕТРЫ -->
+            <section class="screen" id="screenSetup">
+                <div class="card control-section">
+                    <h2>Параметры миссии</h2>
                     <div class="control-group">
                         <label for="fuelLimit">Бюджет ΔV (м/с):</label>
                         <input type="number" id="fuelLimit" min="50" max="600" value="220" step="10">
@@ -32,40 +42,58 @@
                     <div class="control-group">
                         <label for="maneuverAngle">Точка манёвра: <strong id="valManeuver">0</strong>°</label>
                         <input type="range" id="maneuverAngle" min="0" max="360" value="0" step="5">
-                        <small class="hint">Узлы: 0° и 180°</small>
+                        <small class="hint">Узлы: 0° и 180° (наименьшие затраты)</small>
                     </div>
 
                     <div class="control-group">
                         <label for="targetInclination">Наклонение (Δi): <strong id="valInclination">30</strong>°</label>
                         <input type="range" id="targetInclination" min="5" max="75" value="30" step="5">
                     </div>
-
-                    <div class="button-actions">
-                        <button id="btnStart" class="btn primary">Старт</button>
-                        <button id="btnReset" class="btn secondary">Сброс</button>
-                    </div>
-                </section>
-            </div>
-
-            <section class="bottom-analytics card">
-                <div class="chart-wrapper">
-                    <div class="chart-header">График ΔV от угла манёвра (красная линия — бюджет)</div>
-                    <canvas id="chartCanvas" width="400" height="160"></canvas>
+                    
+                    <button id="btnToSim" class="btn primary big-btn">К пульту управления</button>
                 </div>
-                
-                <div class="results-wrapper">
-                    <div class="metrics">
-                        <div class="metric-box">
-                            <span class="label">Факт ΔV</span>
-                            <span id="resDeltaV" class="value">--</span>
-                        </div>
-                        <div class="metric-box">
-                            <span class="label">Идеал ΔV</span>
-                            <span id="resIdealV" class="value">--</span>
+            </section>
+
+            <!-- ЭКРАН 3: СИМУЛЯЦИЯ И ГРАФИК -->
+            <section class="screen" id="screenSim">
+                <div class="sim-layout">
+                    <div class="visual-section">
+                        <canvas id="orbitCanvas" width="400" height="400"></canvas>
+                        <div class="rotation-hint">🖐 Вращайте сцену</div>
+                        <div class="telemetry">
+                            <span>Угол: <strong id="telPos">0</strong>°</span>
+                            <span>V: <strong>300</strong> м/с</span>
                         </div>
                     </div>
-                    <div id="statusMessage" class="status-msg">
-                        Вращайте 3D-сцену пальцем/мышью. Выберите угол и нажмите «Старт».
+
+                    <div class="sim-controls">
+                        <div class="button-actions">
+                            <button id="btnStart" class="btn primary">Старт</button>
+                            <button id="btnReset" class="btn secondary">Сброс</button>
+                        </div>
+                    </div>
+
+                    <div class="bottom-analytics card">
+                        <div class="chart-wrapper">
+                            <div class="chart-header">График ΔV от угла (красная линия — бюджет)</div>
+                            <canvas id="chartCanvas" width="400" height="160"></canvas>
+                        </div>
+                        
+                        <div class="results-wrapper">
+                            <div class="metrics">
+                                <div class="metric-box">
+                                    <span class="label">Факт ΔV</span>
+                                    <span id="resDeltaV" class="value">--</span>
+                                </div>
+                                <div class="metric-box">
+                                    <span class="label">Идеал ΔV</span>
+                                    <span id="resIdealV" class="value">--</span>
+                                </div>
+                            </div>
+                            <div id="statusMessage" class="status-msg">
+                                Нажмите «Старт» для запуска.
+                            </div>
+                        </div>
                     </div>
                 </div>
             </section>
